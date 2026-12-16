@@ -143,18 +143,10 @@ html,:root body.bg-slate-100{background:var(--page);color:var(--ink)}
 <main id="app-content" class="hidden max-w-6xl mx-auto px-4 md:px-6 py-4 md:py-6 space-y-5">
 
   <!-- Indicateurs -->
-  <section class="tab-list grid grid-cols-2 md:grid-cols-4 gap-3">
+  <section class="tab-list grid grid-cols-2 gap-3">
     <div id="kpi-total-card" class="card p-4 bg-gradient-to-br from-slate-900 to-slate-700 !border-slate-800 text-white">
       <div class="flex items-center justify-between"><span id="kpi-label" class="text-[11px] font-semibold text-slate-300">Total des dépenses</span><i class="fa-solid fa-wallet text-slate-400 text-xs"></i></div>
       <div id="kpi-total" class="text-xl md:text-2xl font-extrabold mt-1.5 tabular-nums">0,00 $</div>
-    </div>
-    <div class="card p-4">
-      <div class="flex items-center justify-between"><span class="text-[11px] font-semibold text-slate-400">TPS récupérable</span><i class="fa-solid fa-percent text-blue-300 text-xs"></i></div>
-      <div id="kpi-tps" class="text-xl md:text-2xl font-extrabold text-blue-600 mt-1.5 tabular-nums">0,00 $</div>
-    </div>
-    <div class="card p-4">
-      <div class="flex items-center justify-between"><span class="text-[11px] font-semibold text-slate-400">TVQ récupérable</span><i class="fa-solid fa-percent text-emerald-300 text-xs"></i></div>
-      <div id="kpi-tvq" class="text-xl md:text-2xl font-extrabold text-emerald-600 mt-1.5 tabular-nums">0,00 $</div>
     </div>
     <div class="card p-4">
       <div class="flex items-center justify-between"><span class="text-[11px] font-semibold text-slate-400">Nombre de reçus</span><i class="fa-solid fa-file-invoice text-slate-300 text-xs"></i></div>
@@ -1139,7 +1131,7 @@ function render() {
   const sum = k => r2(data.reduce((s, e) => s + (e[k] || 0), 0));
   const per = $("filter-period").value;
   $("kpi-label").textContent = per === "ytd" ? "Total de l'année" : per === "month" && $("filter-month").value ? "Total du mois" : "Total des dépenses";
-  $("kpi-total").textContent = fmt(sum("total")); $("kpi-tps").textContent = fmt(sum("tps")); $("kpi-tvq").textContent = fmt(sum("tvq")); $("kpi-count").textContent = data.length;
+  $("kpi-total").textContent = fmt(sum("total")); $("kpi-count").textContent = data.length;
   $("nav-count").textContent = data.length; $("nav-count").classList.toggle("hidden", !data.length);
   const del = $("del-event-btn"); del.classList.toggle("hidden", !cf.event); $("ren-event-btn").classList.toggle("hidden", !cf.event);
   if (cf.event) del.innerHTML = `<i class="fa-solid fa-trash"></i>Supprimer « ${esc(cf.event)} »`;
