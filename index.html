@@ -282,7 +282,7 @@ body[data-mode="work"] #kpi-total-card{background-image:linear-gradient(to botto
 
 <script>
 const CLIENT_ID = "888ceecf-6c9b-4345-9e96-56c0a2eea0d3";
-// "consumers" = comptes Microsoft personnels (Outlook, Hotmail). Pour aussi accepter les comptes de travail : "common".
+
 const AUTHORITY = "https://login.microsoftonline.com/common";
 
 const SCOPES = ["Files.ReadWrite.AppFolder"]; // accès limité au dossier de l'app dans OneDrive
@@ -315,7 +315,7 @@ const todayStr = () => { const d = new Date(); d.setMinutes(d.getMinutes() - d.g
 const cleanName = n => n.replace(/[\\\/:*?"<>|#%~]/g, "-").replace(/\s+/g, " ").trim();
 const folderName = n => cleanName(n).replace(/[. ]+$/, "").slice(0, 80) || "Sans nom";
 // Nom du fichier : Date_Type de dépense_Description
-// Nom du fichier : personnel = Date_Type_Description ; travail = Date_Description
+
 const buildFileName = r => cleanName(CFG().fileParts.map(k => r[k]).filter(Boolean).join("_")).slice(0, 100) + ".pdf";
 
 let expenses = [], events = [], etag = null, editingId = null, viewerUrl = null;
@@ -324,7 +324,7 @@ let cf = {}, sort = { key: "date", dir: -1 };
 
 const EXTRA_TYPES = ["Avion", "Train", "Épicerie", "Inscription", "Adhésion, permis et cotisations", "Frais de bureau"];
 
-// ---------- Deux rapports : personnel et travail (données et reçus séparés) ----------
+
 const MODES = {
   work: { receipts: "Reçus de travail", title: "Dépenses de travail", icon: "fa-briefcase", root: "Travail", file: "Travail/depenses-travail.json", hash: "travail", xls: "Rapport_Depenses_Travail", theme: "#3b0764",
     types: ["Déplacement (avion / train)", "Hébergement", "Location voiture", "Métro / autobus", "Parcomètre", "Stationnement", "Taxi", "Repas", "Kilométrage", ...EXTRA_TYPES, "Autre"],
@@ -336,7 +336,7 @@ const CFG = () => MODES[mode];
 const encPath = p => p.split("/").map(encodeURIComponent).join("/");
 const app = new msal.PublicClientApplication({
   auth: { clientId: CLIENT_ID, authority: AUTHORITY, redirectUri: location.origin + location.pathname },
-  cache: { cacheLocation: "localStorage" }
+  cache: { cacheLocation: "sessionStorage" }
 });
 
 // ---------- Connexion Microsoft ----------
@@ -345,7 +345,7 @@ async function init() {
     await app.initialize?.();
     const res = await app.handleRedirectPromise();
     if (res?.account) app.setActiveAccount(res.account);
-    const acc = app.getActiveAccount() || app.getAllAccounts()[0];
+    const acc = app.getActiveAccount();
     if (!acc) return;
     app.setActiveAccount(acc);
     $("auth-modal").classList.add("hidden");
@@ -380,6 +380,7 @@ async function chooseMode(m) {
 
 async function token() {
   const account = app.getActiveAccount();
+  if (!account) throw new Error("Reconnecte-toi à OneDrive.");
   try { return (await app.acquireTokenSilent({ scopes: SCOPES, account })).accessToken; }
   catch (e) { await app.acquireTokenRedirect({ scopes: SCOPES, account }); throw e; }
 }
@@ -397,6 +398,9 @@ async function graph(path, opt = {}) {
 
 // ---------- Données (depenses.json dans OneDrive) ----------
 async function loadData() {
+  // Un lecteur indisponible ne doit pas être traité comme un registre vide.
+  const root = await (await graph("/special/approot")).json();
+  if (!root.id || !root.folder) throw new Error("Dossier de l’application OneDrive inaccessible.");
   try {
     const meta = await (await graph("/special/approot:/" + encPath(CFG().file))).json();
     const response = await fetch(meta["@microsoft.graph.downloadUrl"]);
@@ -1429,7 +1433,7 @@ async function buildAccountBackup(prefix, date, progress) {
   ];
 }
 $("backup-btn").addEventListener("click", withMutation(async () => {
-  if (!confirm("Créer une sauvegarde complète dans OneDrive ? Les rapports Personnel et Travail, les rapports payés et leurs reçus seront copiés.")) return;
+  if (!confirm("Créer une sauvegarde complète dans OneDrive ? Les rapports de travail, y compris les rapports payés, et leurs reçus seront copiés.")) return;
   const button = $("backup-btn"), label = button.querySelector("span");
   button.disabled = true;
   const progress = message => { label.textContent = message; };
