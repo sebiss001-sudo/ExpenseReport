@@ -62,7 +62,7 @@ const {chromium}=require('playwright-core'), fs=require('node:fs'), assert=requi
  check(document.body.dataset.mode==='work'&&!expenses.length&&document.documentElement.scrollWidth<=innerWidth,'layout');
  {window.denied=true;await loadData().then(()=>{throw Error('drive')},e=>check(e.status===404,'drive'));window.denied=false}
  check($('exp-type').options.length===19,'categories');
- buildTypeSelect('Kilométrage');applyModes();check($('exp-type').value==='Kilométrage'&&$('exp-amount').readOnly,'legacy');
+ check(Array.from($('exp-type').options,o=>o.value).join('|')===Object.keys(TYPE_ICONS).join('|'),'category order');
  buildTypeSelect('Repas / Meals');check(tipAllowed(),'tip');
  buildTypeSelect();check($('exp-type').options.length===19,'reset');
  kmRates['2026']=0.8;
