@@ -3,7 +3,7 @@ const {chromium}=require('playwright-core'), fs=require('node:fs'), assert=requi
 (async()=>{
  const browser=await chromium.launch({executablePath:process.env.CHROME});
  try {
- for(const width of [1280,390]){
+ for(const width of [1280,832,390,320]){
  const p=await browser.newPage({viewport:{width,height:844}});
  const errors=[];
  p.on('pageerror',e=>errors.push(e.message));
@@ -44,6 +44,18 @@ const {chromium}=require('playwright-core'), fs=require('node:fs'), assert=requi
  await p.goto('https://test.invalid/ExpenseReport/');
  console.log(width,errors,await p.locator('#auth-error').textContent());
  await p.waitForFunction(()=>dataReady,null,{timeout:3000});
+ assert.equal(await p.locator('#app-title').innerText(),'Dépenses NFOE');
+ await p.emulateMedia({colorScheme:'dark'});
+ await p.waitForSelector('html[data-theme=dark]',{timeout:2000});
+ assert.equal(await p.locator('html').getAttribute('data-theme'),'dark');
+ const toggle=p.locator('#app-header .theme-toggle');
+ await toggle.click();
+ assert.equal(await p.locator('html').getAttribute('data-theme'),'light');
+ await toggle.click();
+ await p.emulateMedia({colorScheme:'light'});
+ await p.reload();await p.waitForFunction(()=>dataReady);
+ assert.equal(await p.locator('html').getAttribute('data-theme'),'dark');
+
  await p.evaluate(async()=>{
  const check=(v,msg)=>{if(!v)throw Error(msg)};
  check(config.auth.authority.endsWith('/common')&&config.auth.clientId==='888ceecf-6c9b-4345-9e96-56c0a2eea0d3'&&scopes.join()==='Files.ReadWrite.AppFolder','auth');
