@@ -311,8 +311,6 @@ const AUTHORITY = "https://login.microsoftonline.com/common";
 const SCOPES = ["Files.ReadWrite.AppFolder"]; // accès limité au dossier de l'app dans OneDrive
 const G = "https://graph.microsoft.com/v1.0/me/drive";
 const KM = "Kilométrage / Mileage";
-const isMileage = type => type === KM || type === "Kilométrage"; // les types et le taux par km dépendent du rapport (voir MODES)
-const TYPE_RENAMES = { Parking: "Stationnement", Carburant: "Essence", "Frais de carburant": "Essence", "Frais de représentation": "Autre" };
 const $ = id => document.getElementById(id);
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const r2 = n => Math.round((n + Number.EPSILON) * 100) / 100;
@@ -372,7 +370,7 @@ const MODES = {
       "Taxi",
       "Téléphone (cellulaire) / Telephone"
     ],
-    kmRate: 0.72, tipTypes: ["Taxi", "Repas / Meals", "Repas"], fileParts: ["date", "desc"], paidFeature: true,
+    kmRate: 0.72, tipTypes: ["Taxi", "Repas / Meals"], fileParts: ["date", "desc"], paidFeature: true,
     g: { label: "Numéro de rapport", un: "un numéro de rapport", le: "le numéro de rapport", Le: "Le numéro de rapport", sel: "Choisir un numéro de rapport…", nouveau: "➕ Nouveau numéro de rapport…", ph: "Nouveau numéro de rapport", done: "Numéro de rapport", nom: "le nouveau numéro de rapport" } }
 };
 let mode = "work", projects = [], kmRates = {}, paid = Object.create(null); // paid : { "numéro de rapport": "date où il a été marqué payé" }
@@ -457,7 +455,7 @@ async function loadData() {
     expenses = j.expenses; events = j.events || []; paid = Object.assign(Object.create(null), j.paid); projects = j.projects || [];
     kmRates = Object.fromEntries(Object.entries(j.kmRates || {}).filter(([year, rate]) =>
       /^\d{4}$/.test(year) && Number.isFinite(rate) && rate > 0));
-    expenses.forEach(e => { e.type = TYPE_RENAMES[e.type] || e.type; if (e.desc === undefined) e.desc = e.supplier || ""; e.tip = e.tip || 0;
+    expenses.forEach(e => { if (e.desc === undefined) e.desc = e.supplier || ""; e.tip = e.tip || 0;
       e.currency = e.currency || "CAD"; e.payment = e.payment || "card";
       if (e.currency !== "CAD" && e.fxAmount == null) e.fxAmount = e.usd || 0; });
   } catch (e) { if (e.status === 404) { etag = null; expenses = []; events = []; paid = Object.create(null); projects = []; kmRates = {}; } else throw e; }
@@ -531,7 +529,7 @@ async function refresh() {
   loadingData = true; dataReady = false;
   const msg = (t, c) => { const h = `<div class="py-12 text-center text-sm ${c}">${t}</div>`; $("expenses-table-body").innerHTML = `<tr><td colspan="11">${h}</td></tr>`; $("expenses-cards").innerHTML = h; };
   msg(`<i class="fa-solid fa-spinner fa-spin mr-2"></i>Chargement…`, "text-slate-400");
-  try { await loadData(); buildEventSelect(); buildProjectSelect(); rebuildFilters(); render(); dataReady = true; if (isMileage($("exp-type").value)) applyModes(); }
+  try { await loadData(); buildEventSelect(); buildProjectSelect(); rebuildFilters(); render(); dataReady = true; if ($("exp-type").value === KM) applyModes(); }
   catch (e) { msg("Impossible de charger les dépenses : " + esc(e.message), "text-red-500"); }
   finally { loadingData = false; }
 }
@@ -559,7 +557,7 @@ function buildProjectSelect(selected = "") {
 }
 $("exp-project").addEventListener("change", toggleNewProject);
 function buildTypeSelect(sel = "") {
-  const T = sel && !CFG().types.includes(sel) ? [...CFG().types, sel] : CFG().types;
+  const T = CFG().types;
   $("exp-type").innerHTML = T.map(t => `<option>${esc(t)}</option>`).join("");
   $("exp-type").value = sel || T[0];
 }
@@ -681,10 +679,10 @@ function formKmRate() {
 }
 function tipAllowed() {
   const t = $("exp-type").value, tt = CFG().tipTypes;
-  return !isMileage(t) && $("exp-currency").value === "CAD" && (!tt || tt.includes(t));
+  return t !== KM && $("exp-currency").value === "CAD" && (!tt || tt.includes(t));
 }
 function applyModes() {
-  const type = $("exp-type").value, km = isMileage(type), flight = type === "Avion";
+  const type = $("exp-type").value, km = type === KM;
   if (km) { $("exp-currency").value = "CAD"; $("exp-payment").value = "card"; }
   const cur = $("exp-currency").value, fx = cur !== "CAD", cash = $("exp-payment").value === "cash", cashFx = fx && cash;
   $("km-wrap").classList.toggle("hidden", !km);
@@ -699,7 +697,7 @@ function applyModes() {
   $("tax-wrap").classList.toggle("hidden", km || fx);
   $("tax-box").classList.toggle("hidden", km || fx);
   const taxSelect = $("tax-mode");
-  if (km || fx || flight) {
+  if (km || fx) {
     if (previousTaxMode === null) previousTaxMode = taxSelect.value;
     taxSelect.value = "none";
     taxSelect.disabled = true;
@@ -727,7 +725,7 @@ function applyModes() {
   if (!editingId) $("photo-hint").textContent = km ? "(facultatif pour le kilométrage)" : "";
   calculateTaxes();
 }
-$("exp-type").addEventListener("change", () => { if (isMileage($("exp-type").value)) clearRate(); applyModes(); });
+$("exp-type").addEventListener("change", () => { if ($("exp-type").value === KM) clearRate(); applyModes(); });
 $("exp-currency").addEventListener("change", () => { clearRate(); applyModes(); });
 $("exp-payment").addEventListener("change", () => { clearRate(); applyModes(); });
 $("exp-km").addEventListener("input", applyModes);
@@ -987,7 +985,7 @@ $("expense-form").addEventListener("submit", withMutation(async () => {
     project = allProjects().find(n => n.toLowerCase() === typed.toLowerCase()) || typed; // évite les doublons
   }
   if (mode === "work" && !project) return alert("Entre le numéro de projet.");
-  const isKm = isMileage($("exp-type").value), cur = isKm ? "CAD" : $("exp-currency").value, isFx = cur !== "CAD";
+  const isKm = $("exp-type").value === KM, cur = isKm ? "CAD" : $("exp-currency").value, isFx = cur !== "CAD";
   const pay = isKm ? "card" : $("exp-payment").value, isCashFx = isFx && pay === "cash";
   const {taxMode, basis, amount, invoice, tpsOverride, otherTaxValue, otherTaxUnit} = readInvoice();
   const dateV = $("exp-date").value;
@@ -1099,9 +1097,7 @@ function getFiltered() {
   const k = sort.key;
   return d.sort((a, b) => sort.dir * (NUMERIC.includes(k) ? (a[k] || 0) - (b[k] || 0) : String(a[k] || "").localeCompare(String(b[k] || ""), "fr")));
 }
-const TYPE_ICONS = { Avion: "fa-plane", Train: "fa-train", Épicerie: "fa-basket-shopping", Inscription: "fa-clipboard-list", "Adhésion, permis et cotisations": "fa-id-card", "Frais de bureau": "fa-briefcase", "Déplacement (avion / train)": "fa-plane", "Hébergement": "fa-bed", "Location voiture": "fa-car", "Métro / autobus": "fa-bus", "Parcomètre": "fa-coins", "Repas": "fa-utensils", "Restaurant": "fa-utensils", "Hôtel": "fa-bed", "Stationnement": "fa-square-parking", "Taxi": "fa-taxi", "Essence": "fa-gas-pump", "Location auto": "fa-car", "Kilométrage": "fa-road", "Autre": "fa-receipt" };
-const TYPE_COLORS = { "Déplacement (avion / train)": "bg-cyan-50 text-cyan-700", "Hébergement": "bg-violet-50 text-violet-600", "Location voiture": "bg-indigo-50 text-indigo-600", "Métro / autobus": "bg-lime-50 text-lime-700", "Parcomètre": "bg-sky-50 text-sky-600", "Repas": "bg-orange-50 text-orange-600", "Restaurant": "bg-orange-50 text-orange-600", "Hôtel": "bg-violet-50 text-violet-600", "Stationnement": "bg-sky-50 text-sky-600", "Taxi": "bg-yellow-50 text-yellow-600", "Essence": "bg-rose-50 text-rose-600", "Location auto": "bg-indigo-50 text-indigo-600", "Kilométrage": "bg-teal-50 text-teal-600" };
-Object.assign(TYPE_ICONS, {
+const TYPE_ICONS = {
   "Achat de livres / Books": "fa-book",
   "Autres avantages": "fa-gift",
   "Déplacement (avion - train) / Travel": "fa-plane",
@@ -1121,9 +1117,9 @@ Object.assign(TYPE_ICONS, {
   "Stationnement / Parking": "fa-square-parking",
   "Taxi": "fa-taxi",
   "Téléphone (cellulaire) / Telephone": "fa-mobile-screen-button"
-});
+};
 const typeIcon = t => `<i class="fa-solid ${TYPE_ICONS[t] || "fa-receipt"}"></i>`;
-const typeColor = t => TYPE_COLORS[t] || "bg-slate-100 text-slate-500";
+const typeColor = () => "bg-slate-100 text-slate-500";
 const fmtDate = d => { if (!d) return ""; const [y, m, j] = d.split("-").map(Number); return new Date(y, m - 1, j).toLocaleDateString("fr-CA", { day: "numeric", month: "short", year: "numeric" }); };
 const fxLine = e => e.currency && e.currency !== "CAD" ? fmtFx(e.fxAmount, e.currency) + (e.fxRate ? ` × ${fmtRate(e.fxRate)}` : "") : "";
 const kmLine = e => e.km ? `${esc(String(e.km).replace(".", ","))} km × ${fmtKmRate(savedKmRate(e))}` : "";
