@@ -268,8 +268,8 @@ html,:root body.bg-slate-100{background:var(--page);color:var(--ink)}
           <th class="bg-slate-50 px-3 pt-3 pb-1 cursor-pointer select-none" data-sort="date">Date<span class="ind"></span></th>
           <th class="work-only bg-slate-50 px-3 pt-3 pb-1 cursor-pointer select-none" data-sort="project">Projet<span class="ind"></span></th>
           <th class="bg-slate-50 px-3 pt-3 pb-1 cursor-pointer select-none whitespace-nowrap" data-sort="event"><span class="g-label">Événement</span><span class="ind"></span></th>
-          <th class="bg-slate-50 px-3 pt-3 pb-1 cursor-pointer select-none" data-sort="desc">Description<span class="ind"></span></th>
           <th class="bg-slate-50 px-3 pt-3 pb-1 cursor-pointer select-none" data-sort="type">Type<span class="ind"></span></th>
+          <th class="bg-slate-50 px-3 pt-3 pb-1 cursor-pointer select-none" data-sort="desc">Description<span class="ind"></span></th>
           <th class="bg-slate-50 px-3 pt-3 pb-1 cursor-pointer select-none text-right" data-sort="tip">Pourb.<span class="ind"></span></th>
           <th class="bg-slate-50 px-3 pt-3 pb-1 cursor-pointer select-none text-right" data-sort="total">Total<span class="ind"></span></th>
           <th class="bg-slate-50 px-3 pt-3 pb-1 cursor-pointer select-none text-right" data-sort="tps">TPS<span class="ind"></span></th>
@@ -280,8 +280,8 @@ html,:root body.bg-slate-100{background:var(--page);color:var(--ink)}
           <th class="bg-slate-50 px-2 pb-2 border-b border-slate-200"><input data-f="date" placeholder="2026-11" class="inp inp-sm"></th>
           <th class="work-only bg-slate-50 px-2 pb-2 border-b border-slate-200"><input data-f="project" placeholder="Filtrer" class="inp inp-sm w-24"></th>
           <th class="bg-slate-50 px-2 pb-2 border-b border-slate-200"><select data-f="event" class="inp inp-sm"></select></th>
-          <th class="bg-slate-50 px-2 pb-2 border-b border-slate-200"></th>
           <th class="bg-slate-50 px-2 pb-2 border-b border-slate-200"><select data-f="type" class="inp inp-sm"></select></th>
+          <th class="bg-slate-50 px-2 pb-2 border-b border-slate-200"></th>
           <th class="bg-slate-50 px-2 pb-2 border-b border-slate-200"></th>
           <th class="bg-slate-50 px-2 pb-2 border-b border-slate-200"></th>
           <th class="bg-slate-50 px-2 pb-2 border-b border-slate-200"></th>
@@ -1132,8 +1132,8 @@ function render() {
     <td class="px-3 py-3 whitespace-nowrap text-slate-600 tabular-nums">${esc(e.date)}</td>
     <td class="work-only px-3 py-3 font-semibold text-violet-700 whitespace-nowrap tabular-nums">${esc(e.project || "-")}</td>
     <td class="px-3 py-3 font-medium text-slate-900">${esc(e.event || "-")}${paidChip(e)}</td>
-    <td class="px-3 py-3 text-slate-700 max-w-[16rem]">${esc(e.desc || "")}${e.km ? `<div class="text-xs text-teal-700 mt-0.5">${kmLine(e)}</div>` : ""}${e.note ? `<div class="text-xs text-slate-400 mt-0.5 italic">${esc(e.note)}</div>` : ""}</td>
     <td class="px-3 py-3"><span class="chip ${typeColor(e.type)}">${typeIcon(e.type)}${esc(e.type || "-")}</span></td>
+    <td class="px-3 py-3 text-slate-700 max-w-[16rem]">${esc(e.desc || "")}${e.km ? `<div class="text-xs text-teal-700 mt-0.5">${kmLine(e)}</div>` : ""}${e.note ? `<div class="text-xs text-slate-400 mt-0.5 italic">${esc(e.note)}</div>` : ""}</td>
     <td class="px-3 py-3 whitespace-nowrap text-right text-slate-500 tabular-nums">${e.tip ? fmt(e.tip) : ""}</td>
     <td class="px-3 py-3 whitespace-nowrap text-right font-bold text-slate-900 tabular-nums">${fmt(e.total)}${allocationLine(e)}${otherTaxLine(e)}${fxLine(e) ? `<div class="text-xs font-normal text-slate-400">${esc(fxLine(e))}</div>` : ""}${e.payment === "cash" || e.payment === "transfer" ? `<div class="text-[11px] font-semibold text-amber-600">${PAYMENT_LABEL[e.payment]}</div>` : ""}</td>
     <td class="px-3 py-3 whitespace-nowrap text-right text-slate-600 tabular-nums">${taxModeFor(e) !== "none" ? fmt(e.tps) : ""}</td>
