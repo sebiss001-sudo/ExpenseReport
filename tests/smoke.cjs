@@ -61,13 +61,17 @@ const {chromium}=require('playwright-core'), fs=require('node:fs'), assert=requi
  check(config.auth.authority.endsWith('/common')&&config.auth.clientId==='888ceecf-6c9b-4345-9e96-56c0a2eea0d3'&&scopes.join()==='Files.ReadWrite.AppFolder','auth');
  check(document.body.dataset.mode==='work'&&!expenses.length&&document.documentElement.scrollWidth<=innerWidth,'layout');
  {window.denied=true;await loadData().then(()=>{throw Error('drive')},e=>check(e.status===404,'drive'));window.denied=false}
+ check($('exp-type').options.length===19,'categories');
+ buildTypeSelect('Kilométrage');applyModes();check($('exp-type').value==='Kilométrage'&&$('exp-amount').readOnly,'legacy');
+ buildTypeSelect('Repas / Meals');check(tipAllowed(),'tip');
+ buildTypeSelect();check($('exp-type').options.length===19,'reset');
  kmRates['2026']=0.8;
  check(annualKmRate('2026')===0.8,'km');
  const taxes=taxBreakdown(124.98,10,'qc');
  check(taxes.subtotal===100&&taxes.tps===5&&taxes.tvq===9.98,'tax and tip');
  $('exp-type').value=KM;$('exp-date').value='2026-01-02';$('exp-km').value='10';applyModes();
  check($('exp-amount').value==='8.00','distance');
- $('exp-type').value='Repas';$('exp-currency').value='USD';$('exp-payment').value='cash';$('exp-usd').value='10';$('exp-rate').value='1.35';applyModes();
+ $('exp-type').value='Repas / Meals';$('exp-currency').value='USD';$('exp-payment').value='cash';$('exp-usd').value='10';$('exp-rate').value='1.35';applyModes();
  check($('exp-amount').value==='13.50','currency');
  events=['R1'];projects=['P1'];expenses=[{id:'1',date:'2026-01-02',type:KM,km:10,kmRate:0.8,desc:'Test',event:'R1',project:'P1',amount:8,percent:100,currency:'CAD',payment:'card'}];
  await saveData();expenses[0].desc='Edit';paid.R1='2026-01-03';await saveData();await loadData();
